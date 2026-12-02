@@ -193,7 +193,7 @@ impacket-GetUserSPNs -k -no-pass DRY.MARTINI.BARS/mprice -dc-ip 10.1.166.235 -re
 <span class="cm">SMB   DC01   [-] DRY.MARTINI.BARS\mprice:1dirtymartini</span>
 <span class="cs">SMB   DC01   [+] DRY.MARTINI.BARS\athena.t0:1dirtymartini (Pwn3d!)</span>
 <span class="cs">SMB   DC01   [+] DRY.MARTINI.BARS\ATHENA_SVC:1dirtymartini</span></code></pre>
-          <p>The domain password policy (readable from SYSVOL via SMB) has <code>LockoutBadCount = 0</code>, so spraying all accounts carries no lockout risk. <code>athena.t0</code> comes back <strong>(Pwn3d!)</strong>, indicating local admin on the DC — a Domain Admin account sharing the service account password.</p>
+          <p>The domain password policy (readable from SYSVOL via SMB) has <code>LockoutBadCount = 0</code>, so spraying all accounts carries no lockout risk. <code>athena.t0</code> comes back <strong>(Pwn3d!)</strong>, indicating local admin on the DC: a Domain Admin account sharing the service account password.</p>
           <div class="notebook">
             <span class="tag">Why this works</span>
             <p>Service accounts and the administrators who manage them share the same password far more often than policy intends. A single Kerberoastable service account is therefore frequently a stepping stone to a privileged account that re-used its password. The spray is the cheapest step in the whole chain and the most likely to pay off immediately.</p>

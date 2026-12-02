@@ -1,72 +1,74 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap');
+
 :root{
-  --bg: #F6F8FA;
-  --surface: #FFFFFF;
-  --surface-sunken: #ECEFF3;
-  --border: #DADEE5;
-  --text: #16181D;
-  --text-muted: #5B6472;
-  --text-faint: #8A91A0;
-  --accent: #0C7792;
-  --accent-wash: #DFF4F8;
-  --sev-high: #C0152F;
-  --sev-high-wash: #FBE5E8;
-  --sev-med: #B5590A;
-  --sev-med-wash: #FCEEDC;
-  --sev-low: #16794A;
-  --sev-low-wash: #E1F5EA;
-  --code-bg: #11161C;
-  --code-text: #D8DEE6;
-  --code-muted: #7D8795;
-  --code-accent: #5FD3E8;
-  --code-border: #232B34;
+  --bg: #F6F1E8;
+  --surface: #FDFAF4;
+  --surface-sunken: #EDE8DC;
+  --border: #D8D0C0;
+  --text: #1B1810;
+  --text-muted: #6B6052;
+  --text-faint: #9A8E80;
+  --accent: #96690E;
+  --accent-wash: #F4EDD8;
+  --sev-high: #B8172E;
+  --sev-high-wash: #F9E5E8;
+  --sev-med: #A84F08;
+  --sev-med-wash: #FAEDDC;
+  --sev-low: #1A6040;
+  --sev-low-wash: #E0F2E8;
+  --code-bg: #0F1A0C;
+  --code-text: #C8D8B0;
+  --code-muted: #6A8A5A;
+  --code-accent: #7AC8A8;
+  --code-border: #1E2E18;
 }
 
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg: #0E1217;
-    --surface: #161B22;
-    --surface-sunken: #1B2129;
-    --border: #2A313B;
-    --text: #E8ECF1;
-    --text-muted: #9BA5B4;
-    --text-faint: #68717F;
-    --accent: #4DD9F0;
-    --accent-wash: #122A30;
-    --sev-high: #F1707D;
-    --sev-high-wash: #2B1518;
-    --sev-med: #F0A860;
-    --sev-med-wash: #2B1D0E;
-    --sev-low: #6FD99B;
-    --sev-low-wash: #122A1C;
-    --code-bg: #0B0E12;
-    --code-text: #D8DEE6;
-    --code-muted: #7D8795;
-    --code-accent: #4DD9F0;
-    --code-border: #1D242C;
+    --bg: #0C110A;
+    --surface: #131A10;
+    --surface-sunken: #1B2418;
+    --border: #2A3A24;
+    --text: #DDD6C2;
+    --text-muted: #9A9080;
+    --text-faint: #6A6050;
+    --accent: #D4A843;
+    --accent-wash: #261E08;
+    --sev-high: #E87080;
+    --sev-high-wash: #2A1418;
+    --sev-med: #E8A060;
+    --sev-med-wash: #281A0C;
+    --sev-low: #68C888;
+    --sev-low-wash: #102418;
+    --code-bg: #080D06;
+    --code-text: #C8D8B0;
+    --code-muted: #6A8A5A;
+    --code-accent: #7AC8A8;
+    --code-border: #182010;
   }
 }
 
 :root[data-theme="dark"]{
-  --bg: #0E1217;
-  --surface: #161B22;
-  --surface-sunken: #1B2129;
-  --border: #2A313B;
-  --text: #E8ECF1;
-  --text-muted: #9BA5B4;
-  --text-faint: #68717F;
-  --accent: #4DD9F0;
-  --accent-wash: #122A30;
-  --sev-high: #F1707D;
-  --sev-high-wash: #2B1518;
-  --sev-med: #F0A860;
-  --sev-med-wash: #2B1D0E;
-  --sev-low: #6FD99B;
-  --sev-low-wash: #122A1C;
-  --code-bg: #0B0E12;
-  --code-text: #D8DEE6;
-  --code-muted: #7D8795;
-  --code-accent: #4DD9F0;
-  --code-border: #1D242C;
+  --bg: #0C110A;
+  --surface: #131A10;
+  --surface-sunken: #1B2418;
+  --border: #2A3A24;
+  --text: #DDD6C2;
+  --text-muted: #9A9080;
+  --text-faint: #6A6050;
+  --accent: #D4A843;
+  --accent-wash: #261E08;
+  --sev-high: #E87080;
+  --sev-high-wash: #2A1418;
+  --sev-med: #E8A060;
+  --sev-med-wash: #281A0C;
+  --sev-low: #68C888;
+  --sev-low-wash: #102418;
+  --code-bg: #080D06;
+  --code-text: #C8D8B0;
+  --code-muted: #6A8A5A;
+  --code-accent: #7AC8A8;
+  --code-border: #182010;
 }
 
 *{ box-sizing: border-box; }
@@ -104,11 +106,11 @@ img{ max-width: 100%; }
 .eyebrow a{ color: inherit; }
 
 h1{
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 700;
-  font-size: clamp(28px, 4.6vw, 38px);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(32px, 5.2vw, 46px);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
   text-wrap: balance;
   margin: 0 0 16px;
 }
@@ -210,9 +212,11 @@ a{ color: var(--accent); }
 }
 
 .step-title{
-  font-weight: 700;
-  font-size: 17px;
-  margin: 4px 0 8px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 21px;
+  margin: 2px 0 8px;
+  letter-spacing: 0.01em;
 }
 
 .step-body p{ font-size: 15.5px; }
@@ -294,9 +298,11 @@ p code, li code{
   padding: 16px 18px;
 }
 .skill-title{
-  font-weight: 700;
-  font-size: 14.5px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 18px;
   margin-bottom: 4px;
+  letter-spacing: 0.01em;
 }
 .skill p{ font-size: 13.8px; color: var(--text-muted); margin: 0; }
 @media (max-width: 560px){
@@ -332,10 +338,12 @@ footer a{ color: var(--text-faint); }
 }
 .writeup-card:hover{ background: var(--surface-sunken); }
 .writeup-card .wc-title{
-  font-weight: 700;
-  font-size: 17px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 20px;
   margin-bottom: 6px;
   color: var(--text);
+  letter-spacing: 0.01em;
 }
 .writeup-card .wc-dek{
   font-size: 14.5px;

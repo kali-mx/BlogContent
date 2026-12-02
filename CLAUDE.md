@@ -24,16 +24,28 @@ process below instead of being added in that old format.
    - `../assets/style.css`, the shared stylesheet (see below)
 
    Structure, reusing the components already in `assets/style.css`:
-   - `.eyebrow` back-link to `../index.html`, then `TryHackMe`
+   - `<header class="page-header">` sticky green bar at the very top of
+     `<body>`, before the `.page` div. Contains left-side `.ph-left` with
+     `.ph-logo` text link (site name) and `.ph-breadcrumb` (room/lab name),
+     and right-side `.ph-badge` pill for lab family / difficulty. See
+     `writeups/martiniad.html` for the reference implementation.
+   - `.eyebrow` back-link to `../index.html`, then the platform name
    - `<h1>` + `.dek` (one-sentence hook) + `.meta-row` pills (room, category, tools)
    - `.brief` box: 1-2 sentence scenario setup
+   - **`.attack-chain`** visual node diagram, placed right after `.brief`.
+     Shows the full kill chain at a glance before the step-by-step detail.
+     Structure: `.ac-label` heading, `.ac-nodes` (position:relative) with
+     one `.ac-node` per stage, each containing `.ac-circle` (icon/emoji)
+     and `.ac-name` text. The `::before` on `.ac-nodes` draws the
+     connecting line automatically. Use this on every walkthrough.
    - Optional `.skills` grid as a background/glossary section if the room
      needs upfront concept explanations (XFS, SIEM, FNV-1a, etc.)
-   - `.steps` timeline: each `.step` is numbered, has a `.step-title`,
-     prose, a `<pre><code>` block for commands/output where useful, and a
-     `.notebook` callout at the end explaining **why** the technique
-     works, not just what was typed. This "why this works" note on every
-     step is the whole pedagogical point, don't skip it.
+   - `.steps` timeline: each `.step` is numbered (CSS counter, italic gold
+     Cormorant Garamond), has a `.step-title`, prose, a `<pre><code>`
+     block for commands/output where useful, and a `.notebook` callout at
+     the end explaining **why** the technique works, not just what was
+     typed. This "why this works" note on every step is the whole
+     pedagogical point, don't skip it.
 
      **Hard rule: every `<pre><code>` block must be verbatim from the
      source, not a paraphrase, not a reconstruction, not a placeholder.**
@@ -54,11 +66,27 @@ process below instead of being added in that old format.
      screenshots, read every page at full resolution and transcribe the
      terminal/browser text directly, don't summarize what the screenshot
      shows.
-   - Optional "Full Attack Chain" `<pre>` ASCII tree summarizing the
-     timeline (nice visual recap, not required)
+
+     **Syntax highlighting** inside `<pre><code>`: wrap spans with these
+     classes for semantic color (all defined in `assets/style.css`):
+     - `.cm` muted/comment text
+     - `.ca` accent teal (tool names, key identifiers)
+     - `.cs` success green `#60C880` (positive output: `Pwn3d!`, hashes
+       recovered, shares found)
+     - `.ce` error red `#E07070` (failure lines, access denied)
+     - `.cb` bold white (critical values worth emphasizing)
+     Use these sparingly on the lines that matter most, not every token.
+
+   - Optional "Full Attack Chain" `<pre>` ASCII arrow tree summarizing the
+     timeline (nice visual recap; skip if the `.attack-chain` diagram
+     already covers it)
    - Optional `table.ref` (see style.css) for a "Tools Used" reference table
-   - `.skills` grid again for "Takeaways" / "What I Practiced" (lessons
-     that generalize beyond this one room)
+   - **Takeaways section** using `.heading-deco` + `hr.heading-sep` +
+     `.takeaways` numbered cards (not the old `.skills` grid). Each
+     `.takeaway` has a `.tw-num` green circle and a `<p>` with a
+     `<strong>Bold lead sentence.</strong>` followed by supporting text.
+     Aim for 4-6 takeaways. See `writeups/martiniad.html` Takeaways
+     section for the reference HTML structure.
    - `<footer>` with a link back to the room on tryhackme.com
 
 3. **Content policy, always apply this:**
@@ -129,14 +157,40 @@ process below instead of being added in that old format.
 ## Shared design system (`assets/style.css`)
 
 Token-based light/dark theme (`:root`, `prefers-color-scheme: dark`,
-`[data-theme]` overrides), cyan/teal accent (`--accent`), semantic
-severity colors (`--sev-high/med/low`) borrowed from EDR-style High/
-Medium/Low conventions, dark terminal-style code blocks regardless of
-page theme. Reuse these tokens and existing classes rather than
-inventing new ad hoc styles per writeup, the whole point is that every
-writeup on this site looks like one coherent system. If a genuinely new
-component is needed (like `table.ref` was, added for Jackpot's Tools
-table), add it to the shared stylesheet, not inline in the page.
+`[data-theme]` overrides). The palette is warm olive-black and gold:
+`--accent: #E8BC50` (gold), `--bg: #0C110A` (deep olive-black in dark
+mode). Semantic severity colors (`--sev-high/med/low`) follow
+EDR-style conventions. Code blocks are always dark-terminal style
+regardless of page theme. Fonts: Cormorant Garamond (step numbers,
+`.heading-deco` titles, `.skill-title` cards) + JetBrains Mono (code,
+`.section-title` labels) + Source Sans 3 (body). All loaded via Google
+Fonts in every writeup `<head>`.
+
+Reuse existing classes rather than inventing new ad hoc styles. If a
+genuinely new component is needed, add it to the shared stylesheet, not
+inline in the page. The martiniad.html writeup is the reference
+implementation for every component listed above.
+
+**Key components in `assets/style.css`:**
+
+| Class / element | What it does |
+|---|---|
+| `.page-header` | Sticky green top bar with breadcrumb and badge |
+| `.ph-badge-fill` | Gold-tinted pill variant (lab family, difficulty) |
+| `.attack-chain` / `.ac-nodes` / `.ac-node` | Horizontal kill-chain diagram |
+| `.brief` | Setup box, border-left accent line |
+| `.skills` / `.skill` / `.skill-title` | 2-column concept grid (Background section) |
+| `.steps` / `.step` / `.step-num` / `.step-title` | Numbered step timeline with italic gold counters |
+| `.step-body` | `display:contents` wrapper (dissolves so children share grid) |
+| `.notebook` / `.tag` | Dark callout box with gold left border ("Why this works") |
+| `pre` / `pre::before` / `pre::after` | Traffic-light macOS header on all code blocks |
+| `.cm .ca .cs .ce .cb` | Syntax highlight spans inside `<pre><code>` |
+| `.heading-deco` | Gold-dash decorated serif heading (Key Takeaways) |
+| `.heading-sep` | Full-width thin rule below `.heading-deco` |
+| `.takeaways` / `.takeaway` / `.tw-num` | Numbered card takeaway list |
+| `.ref-wrap` / `table.ref` | Tools-used reference table |
+| `.pill` | Inline tag chip (`.meta-row`, `.wc-meta`) |
+| `.section-title` | Small-caps mono section label |
 
 ## Known gaps / not yet done
 

@@ -279,7 +279,7 @@ p code, li code{
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--bg) 75%, var(--surface));
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   border-radius: 0 8px 8px 0;
@@ -540,3 +540,66 @@ table.ref td:first-child{ color: var(--text); font-weight: 600; white-space: now
 .cs{ color: #60C880; }
 .ce{ color: #E07070; }
 .cb{ color: var(--code-text); font-weight: 700; }
+
+/* Dash-decorated section heading */
+.heading-deco{
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--text);
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.heading-deco::before{
+  content: "";
+  display: block;
+  width: 36px;
+  height: 2px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.heading-sep{
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0 0 20px;
+}
+
+/* Numbered takeaway cards */
+.takeaways{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.takeaway{
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.tw-num{
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sev-low) 20%, var(--surface));
+  border: 1.5px solid color-mix(in srgb, var(--sev-low) 55%, transparent);
+  color: var(--sev-low);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 12.5px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.takeaway p{
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: none;
+}

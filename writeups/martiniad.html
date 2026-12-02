@@ -244,23 +244,32 @@ impacket-GetUserSPNs -k -no-pass DRY.MARTINI.BARS/mprice -dc-ip 10.1.166.235 -re
   </section>
 
   <section>
-    <h2 class="section-title">Takeaways</h2>
-    <div class="skills">
-      <div class="skill">
-        <div class="skill-title">Read the hash before picking a tool</div>
-        <p>The etype number in a Kerberoast hash determines everything. Etype 18 (AES256) requires hashcat mode 19700. John's krb5tgs format is RC4-only and fails silently on AES256. On Windows Server 2025, RC4 Kerberos is disabled by default, so AES256 is the expected output.</p>
+    <h2 class="heading-deco">Key Takeaways</h2>
+    <hr class="heading-sep">
+    <div class="takeaways">
+      <div class="takeaway">
+        <div class="tw-num">1</div>
+        <p><strong>Read the hash before picking a tool.</strong> The etype number after <code>$krb5tgs$</code> determines everything. Etype 18 (AES256) requires hashcat mode 19700. John's krb5tgs format is RC4-only and fails silently on AES256. Getting this wrong looks like a failed crack rather than the wrong tool.</p>
       </div>
-      <div class="skill">
-        <div class="skill-title">Anonymous SMB is a first-move, not an afterthought</div>
-        <p>A world-readable share with a text file in it handed over valid domain credentials before any other technique was needed. Anonymous access to SMB shares should be tested and audited on every engagement, particularly for non-default share names.</p>
+      <div class="takeaway">
+        <div class="tw-num">2</div>
+        <p><strong>Anonymous SMB is a free credential store.</strong> The <code>notes</code> share was world-readable and world-writable. Any domain share with open anonymous access should be audited for sensitive files before any other technique is attempted.</p>
       </div>
-      <div class="skill">
-        <div class="skill-title">Spray every cracked password before moving on</div>
-        <p>Password reuse between service accounts and privileged users is the rule rather than the exception in lab environments and in real networks. The spray step here turned one Kerberoastable service account into a Domain Admin with one command.</p>
+      <div class="takeaway">
+        <div class="tw-num">3</div>
+        <p><strong>Always spray a cracked password across all users.</strong> Humans reuse passwords. Here the same password unlocked both the service account and a Domain Admin. Spraying is a reflex after every crack, not an afterthought.</p>
       </div>
-      <div class="skill">
-        <div class="skill-title">Tier 0 credentials must be unique and managed</div>
-        <p>A Domain Admin sharing a password with a Kerberoastable service account collapses the entire privilege hierarchy into a single offline cracking target. Group Managed Service Accounts (gMSA) with auto-rotating 240-character passwords close this gap at the service account level.</p>
+      <div class="takeaway">
+        <div class="tw-num">4</div>
+        <p><strong>WS2025 disables RC4 Kerberos by default.</strong> Community walkthroughs for this lab showing RC4 hashes and john were written against an older version. On Windows Server 2025, all Kerberoast tickets come back as AES256. LDAP channel binding also blocks many standard enumeration tools that work fine against older DCs.</p>
+      </div>
+      <div class="takeaway">
+        <div class="tw-num">5</div>
+        <p><strong>SYSVOL reveals the password policy before you crack.</strong> The Default Domain Policy <code>GptTmpl.inf</code> showed <code>PasswordComplexity = 0</code> and <code>LockoutBadCount = 0</code>. No complexity requirement means simple lowercase words are valid targets. No lockout means spraying carries no risk of locking accounts.</p>
+      </div>
+      <div class="takeaway">
+        <div class="tw-num">6</div>
+        <p><strong>Tier 0 accounts must never share credentials.</strong> <code>athena.t0</code> is a Domain Admin. Its password should be unique and PAM-managed, not shared with a Kerberoastable service account that any authenticated user can roast.</p>
       </div>
     </div>
   </section>

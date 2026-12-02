@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MartiniAD: anonymous share to domain admin via Kerberoasting</title>
+  <meta name="description" content="A HackSmarterLabs Active Directory lab: read an open SMB share to find credentials, Kerberoast the only service account, identify the hash encryption type before picking a cracking tool, and chain password reuse to full domain compromise.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+  <div class="eyebrow"><a href="../index.html">&larr; Writeups</a> &middot; HackSmarterLabs</div>
+  <h1>MartiniAD: anonymous share to domain admin via Kerberoasting</h1>
+  <p class="dek">A single-DC Active Directory environment cracked end to end: read an open SMB share to find credentials, Kerberoast the only service account, pick the right cracking tool by reading the hash type, then chain password reuse to a full NTDS dump.</p>
+
+  <div class="meta-row">
+    <span class="pill">Lab: MartiniAD (Easy)</span>
+    <span class="pill">Category: Active Directory</span>
+    <span class="pill">Tools: Nmap, NetExec, smbclient, Impacket, Hashcat</span>
+    <span class="pill">OS: Windows Server 2025</span>
+  </div>
+
+  <div class="brief">
+    <p><strong>The setup:</strong> VPN access to an internal network for a corporate domain called <code>DRY.MARTINI.BARS</code>. No credentials provided. The only public entry point is a network with a single domain controller reachable on its standard ports.</p>
+  </div>
+
+  <section>
+    <h2 class="section-title">Background, In Plain Terms</h2>
+    <div class="skills">
+      <div class="skill">
+        <div class="skill-title">Kerberoasting</div>
+        <p>Any authenticated domain user can request a Kerberos service ticket for any account that has a Service Principal Name registered. That ticket is encrypted with the service account's password hash. Take the ticket offline and crack the hash without touching the target account again, and without triggering an account lockout.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Hash Type Identification</div>
+        <p>A Kerberoast hash starts with <code>$krb5tgs$</code> followed by an encryption type number: 23 is RC4, 17 is AES128, 18 is AES256. The number determines which tool and hashcat mode to use. Getting it wrong means loading zero passwords and no error message, just silence.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Password Reuse</div>
+        <p>Once a password is recovered, it is worth spraying across all known accounts before continuing. Administrators frequently reuse service account passwords on privileged accounts, collapsing multiple privilege tiers into a single Kerberoastable target.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">The Investigation</h2>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Map the domain controller</div>
+          <p>A targeted port scan against the standard Active Directory ports identifies the full service profile immediately.</p>
+          <pre><code>nmap -sC -sV -p 53,88,135,139,389,445,464,593,636,3268,3269,3389,5985 10.1.166.235</code></pre>
+          <p>DNS (53), Kerberos (88), LDAP (389 and 3268), SMB (445), RDP (3389), and WinRM (5985) are all open. The LDAP banner names the domain: <code>DRY.MARTINI.BARS</code>. WinRM open on a DC is worth noting: any account in the Remote Management Users group will get a shell there.</p>
+          <pre><code>echo "10.1.166.235  DC01.DRY.MARTINI.BARS DRY.MARTINI.BARS dc01" >> /etc/hosts</code></pre>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>Kerberos (88) plus two LDAP ports together is the fingerprint of a domain controller. The LDAP service announces the domain in its banner before any authentication, making hostname resolution possible from just the scan output. Tools that use Kerberos need a resolvable domain name, so wiring it into <code>/etc/hosts</code> is a prerequisite for most of what follows.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Test for anonymous SMB access</div>
+          <p>Anonymous and guest SMB access is worth testing on every engagement. Even locked-down environments sometimes leave readable shares.</p>
+          <pre><code>netexec smb 10.1.166.235 -u '' -p '' --shares</code></pre>
+          <p>The DC accepts the anonymous logon as Guest. Standard shares (<code>ADMIN$</code>, <code>C$</code>) are locked down. A non-default share named <code>notes</code> shows READ and WRITE for anonymous users, an immediately interesting target.</p>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>SMB null sessions are a legacy holdover from Windows networking. A share with both read and write permissions for anonymous users means anyone on the network can read its contents and also plant files inside it. The combination is worse than read-only: a writable share is a potential NTLM coercion vector too, though in this case the credential find in the next step made that unnecessary.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Read the open share</div>
+          <p>Connecting directly to the <code>notes</code> share with no credentials and pulling its contents:</p>
+          <pre><code>smbclient //10.1.166.235/notes -U '' -N
+smb: \> get notes.txt
+smb: \> quit
+
+cat notes.txt</code></pre>
+          <p>The file is a personal to-do list. The last two lines read:</p>
+          <pre><code>creds
+mprice:*martini*</code></pre>
+          <p>Validating that it works against the DC:</p>
+          <pre><code>netexec smb 10.1.166.235 -u mprice -p '*martini*'</code></pre>
+          <p>The credential authenticates. <code>mprice</code> is now a valid domain account.</p>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>A world-readable share used as personal notes storage is a credential exposure waiting to happen. The developer probably tested it from their own machine and saw no reason to restrict it. From an attacker's position, any file a human would put on a shared drive is worth reading in full.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">Kerberoast the domain</div>
+          <p>This DC runs Windows Server 2025, which enforces LDAP channel binding. Standard LDAP-over-plaintext enumeration fails. The workaround is to authenticate via Kerberos directly, which bypasses the channel binding requirement entirely.</p>
+          <pre><code>impacket-getTGT DRY.MARTINI.BARS/mprice:'*martini*' -dc-ip 10.1.166.235</code></pre>
+          <pre><code>export KRB5CCNAME=mprice.ccache
+
+impacket-GetUserSPNs -k -no-pass DRY.MARTINI.BARS/mprice -dc-ip 10.1.166.235 -request</code></pre>
+          <p>One roastable account comes back: <code>ATHENA_SVC</code>, with SPN <code>HTTP/dc01.dry.martini.bars</code>. The account is also a member of Remote Management Users, meaning its password is not just an offline cracking target but a direct WinRM foothold too. The hash begins:</p>
+          <pre><code>$krb5tgs$18$ATHENA_SVC$DRY.MARTINI.BARS$*HTTP/dc01.dry.martini.bars*$...</code></pre>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>Kerberoasting requires nothing more than a valid domain account. The KDC will hand over a service ticket for any account with a registered SPN, to any authenticated user, by design. The ticket's encryption uses the service account's own password hash, so the hash is now yours to crack offline with no lockout risk and no further interaction with the target.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">Read the hash type before picking a tool</div>
+          <p>The number after <code>$krb5tgs$</code> is the Kerberos encryption type. This one is <code>18</code>, which is AES256. That determines everything about how to crack it.</p>
+          <pre><code># etype 23  = RC4   -> john --format=krb5tgs   OR  hashcat -m 13100
+# etype 17  = AES128 ->                             hashcat -m 19600
+# etype 18  = AES256 ->                             hashcat -m 19700  (john cannot crack this)
+
+hashcat -m 19700 kerberoast.txt /usr/share/wordlists/rockyou.txt</code></pre>
+          <p>The hash cracks at around position 380,000 in rockyou. The plaintext password is recovered.</p>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>Windows Server 2025 disables RC4 Kerberos by default, so all Kerberoast tickets come back as AES256. John the Ripper's <code>krb5tgs</code> format only handles etype 23. Passing an etype 18 hash to it loads zero passwords and exits silently, which looks like a failed crack rather than the wrong tool. Hashcat mode 19700 is the correct handler. On a CPU without a GPU, AES256 cracks at roughly 6,000 hashes per second, slow enough that targeted wordlists and rule sets matter before falling back to full rockyou.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <div class="step-title">Spray the cracked password across all domain accounts</div>
+          <p>Every cracked password gets sprayed before moving on. First, enumerate all domain accounts:</p>
+          <pre><code>netexec smb 10.1.166.235 -u ATHENA_SVC -p '1dirtymartini' --users | awk '{print $5}' > users.txt</code></pre>
+          <p>Six accounts: Administrator, Guest, krbtgt, mprice, athena.t0, ATHENA_SVC. The domain password policy (readable from SYSVOL via SMB) has <code>LockoutBadCount = 0</code>, so spraying all of them carries no lockout risk.</p>
+          <pre><code>netexec smb 10.1.166.235 -u users.txt -p '1dirtymartini' --continue-on-success</code></pre>
+          <p><code>athena.t0</code> authenticates with the same password and comes back marked <strong>(Pwn3d!)</strong>, indicating local admin on the DC itself. <code>athena.t0</code> is a Domain Admin.</p>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>Service accounts and the administrators who manage them share the same password far more often than policy intends. A single Kerberoastable service account is therefore frequently a stepping stone to a privileged account that re-used its password. The spray is the cheapest step in the whole chain and the most likely to pay off immediately.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-body">
+          <div class="step-title">Dump the domain credential database</div>
+          <p>With a Domain Admin who has local admin on the DC, the NTDS.dit database is accessible via DRSUAPI (the same replication protocol domain controllers use with each other):</p>
+          <pre><code>netexec smb 10.1.166.235 -u 'athena.t0' -p '1dirtymartini' --ntds --user krbtgt</code></pre>
+          <p>The DC returns the krbtgt account hash directly. Domain fully compromised.</p>
+          <div class="notebook">
+            <span class="tag">Why this works</span>
+            <p>Domain controllers must replicate credentials to each other continuously. Any account with the right replication permissions can request the same data a real DC would receive, including every account's NTLM hash. With the krbtgt hash in hand, an attacker can forge Kerberos tickets for any account in the domain indefinitely, a capability that persists until krbtgt's password is rotated twice.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">Full Attack Chain</h2>
+    <pre><code>nmap: DC01.DRY.MARTINI.BARS, WinRM open
+  -> netexec: anonymous SMB, "notes" share readable
+       -> smbclient: notes.txt contains mprice:*martini*
+            -> impacket-getTGT + GetUserSPNs: ATHENA_SVC Kerberoastable, etype 18 (AES256)
+                 -> hashcat -m 19700: hash cracked (rockyou ~380K)
+                      -> netexec spray: athena.t0 reuses same password, Domain Admin (Pwn3d!)
+                           -> netexec --ntds: krbtgt hash dumped, full domain compromise</code></pre>
+  </section>
+
+  <section>
+    <h2 class="section-title">Tools Used</h2>
+    <div class="ref-wrap">
+      <table class="ref">
+        <tr><th>Tool</th><th>Purpose</th></tr>
+        <tr><td>Nmap</td><td>Initial port scan identifying the DC and domain name from the LDAP banner</td></tr>
+        <tr><td>NetExec (nxc)</td><td>Anonymous SMB share enumeration, credential validation, user listing, password spray, NTDS dump</td></tr>
+        <tr><td>smbclient</td><td>Connecting to the notes share and retrieving the credentials file</td></tr>
+        <tr><td>Impacket (getTGT, GetUserSPNs)</td><td>Kerberos TGT acquisition and SPN-based Kerberoasting without touching LDAP</td></tr>
+        <tr><td>Hashcat</td><td>Offline AES256 TGS-REP cracking with mode 19700</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">Takeaways</h2>
+    <div class="skills">
+      <div class="skill">
+        <div class="skill-title">Read the hash before picking a tool</div>
+        <p>The etype number in a Kerberoast hash determines everything. Etype 18 (AES256) requires hashcat mode 19700. John's krb5tgs format is RC4-only and fails silently on AES256. On Windows Server 2025, RC4 Kerberos is disabled by default, so AES256 is the expected output.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Anonymous SMB is a first-move, not an afterthought</div>
+        <p>A world-readable share with a text file in it handed over valid domain credentials before any other technique was needed. Anonymous access to SMB shares should be tested and audited on every engagement, particularly for non-default share names.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Spray every cracked password before moving on</div>
+        <p>Password reuse between service accounts and privileged users is the rule rather than the exception in lab environments and in real networks. The spray step here turned one Kerberoastable service account into a Domain Admin with one command.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Tier 0 credentials must be unique and managed</div>
+        <p>A Domain Admin sharing a password with a Kerberoastable service account collapses the entire privilege hierarchy into a single offline cracking target. Group Managed Service Accounts (gMSA) with auto-rotating 240-character passwords close this gap at the service account level.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>hacksmarter.org &middot; MartiniAD (Easy) &middot; solved via Kerberoasting and password reuse</footer>
+
+</div>
+</body>
+</html>

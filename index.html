@@ -13,10 +13,25 @@
 
   <div class="eyebrow"><a href="https://kali-mx.github.io/">&larr; kali-mx.github.io</a></div>
   <h1>Writeups</h1>
-  <p class="dek">Methodology-first breakdowns of CTF and TryHackMe rooms: what I found, how I found it, and why the technique generalizes. Answer keys and flags omitted on purpose, the point here is the process, not a crib sheet.</p>
+  <p class="dek">Methodology-first breakdowns of CTF, TryHackMe, and HackSmarterLabs rooms: what I found, how I found it, and why the technique generalizes. Answer keys and flags omitted on purpose, the point here is the process, not a crib sheet.</p>
 
   <section>
-    <h2 class="section-title">Latest</h2>
+    <h2 class="section-title">HackSmarterLabs</h2>
+    <div class="writeup-list">
+      <a class="writeup-card" href="writeups/martiniad.html">
+        <div class="wc-title">MartiniAD: anonymous share to domain admin via Kerberoasting</div>
+        <div class="wc-dek">Read an open SMB share to find credentials, Kerberoast the only service account, pick the right cracking tool by reading the hash encryption type, and chain password reuse to full NTDS compromise on a Windows Server 2025 domain controller.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Active Directory</span>
+          <span class="pill">Kerberoasting</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">TryHackMe</h2>
     <div class="writeup-list">
       <a class="writeup-card" href="writeups/hacker-of-the-hill.html">
         <div class="wc-title">Hacker of the Hill: three boxes, three different footholds</div>

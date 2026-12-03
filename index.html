@@ -18,6 +18,16 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/arasaka.html">
+        <div class="wc-title">Arasaka: assumed-breach to domain admin via Shadow Credentials and ESC1</div>
+        <div class="wc-dek">Kerberoast a service account to crack its RC4 hash, follow a BloodHound ACE chain through two forced takeovers using GenericAll and GenericWrite, plant Shadow Credentials to extract a service account hash without touching its password, then exploit an AD CS ESC1 misconfiguration to impersonate the Domain Admin via certificate authentication.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Active Directory</span>
+          <span class="pill">AD CS / ESC1</span>
+          <span class="pill">Shadow Credentials</span>
+        </div>
+      </a>
       <a class="writeup-card" href="writeups/martiniad.html">
         <div class="wc-title">MartiniAD: anonymous share to domain admin via Kerberoasting</div>
         <div class="wc-dek">Read an open SMB share to find credentials, Kerberoast the only service account, pick the right cracking tool by reading the hash encryption type, and chain password reuse to full NTDS compromise on a Windows Server 2025 domain controller.</div>

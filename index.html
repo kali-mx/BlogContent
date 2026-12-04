@@ -18,6 +18,16 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/incognito-travel.html">
+        <div class="wc-title">Incognito Travel: JWT forgery against an unverified Cognito API</div>
+        <div class="wc-dek">A travel booking app delegates auth to Amazon Cognito but its Lambda backend never verifies JWT signatures. Discover the gap by sending an unsigned token, then forge a credential with the admin's email to claim the admin profile and retrieve the flag.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Cloud / AWS</span>
+          <span class="pill">JWT Forgery</span>
+          <span class="pill">Amazon Cognito</span>
+        </div>
+      </a>
       <a class="writeup-card" href="writeups/arasaka.html">
         <div class="wc-title">Arasaka: assumed-breach to domain admin via Shadow Credentials and ESC1</div>
         <div class="wc-dek">Kerberoast a service account to crack its RC4 hash, follow a BloodHound ACE chain through two forced takeovers using GenericAll and GenericWrite, plant Shadow Credentials to extract a service account hash without touching its password, then exploit an AD CS ESC1 misconfiguration to impersonate the Domain Admin via certificate authentication.</div>

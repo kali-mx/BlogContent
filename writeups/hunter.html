@@ -102,7 +102,8 @@
           <p>A full TCP scan with <code>-Pn</code> (the host drops ICMP) reveals two open ports: 22 (SSH, OpenSSH 8.9p1) and 80 (HTTP, Werkzeug/3.1.4 on Python 3.10.12). No other services are reachable.</p>
 <pre><code>nmap -Pn -p- --min-rate 3000 10.1.251.165</code></pre>
           <div class="notebook">
-            The SSH banner confirms OpenSSH 8.9p1, which is patched against CVE-2018-15473 (the malformed-packet username enumeration bug fixed in 7.7). Testing with Metasploit's <code>ssh_enumusers</code> confirms the host throws false positives for the malformed-packet technique and returns statistically indistinguishable timing for the timing technique. SSH is a dead end for this objective.
+            <span class="tag">SSH is a dead end here</span>
+            <p>OpenSSH 8.9p1 is patched against CVE-2018-15473 (the malformed-packet username enumeration bug fixed in 7.7). Testing with Metasploit's <code>ssh_enumusers</code> confirms the host throws false positives for the malformed-packet technique and returns statistically indistinguishable timing for the timing technique.</p>
           </div>
         </div>
       </div>
@@ -115,7 +116,8 @@
 <pre><code>gobuster dir -u http://10.1.251.165 -w /usr/share/wordlists/dirb/common.txt</code></pre>
           <p>Inspecting the HTML confirms no hidden fields, no CSRF tokens, and no JavaScript. The server identifies itself in the <code>Server</code> header; no other non-standard headers appear.</p>
           <div class="notebook">
-            The reset page response text reads: "If an account matches that username, a reset link has been sent to the email on file." This language is intentionally ambiguous, designed to prevent message-based enumeration. The same string appears for every username submitted.
+            <span class="tag">Ambiguous messaging by design</span>
+            <p>The reset page response reads: "If an account matches that username, a reset link has been sent to the email on file." This language is intentionally vague: it neither confirms nor denies the account's existence. The same string appears for every username submitted, closing the message-based enumeration path.</p>
           </div>
         </div>
       </div>
@@ -142,7 +144,8 @@ c = Counter(hashes.values())
 print("Hash distribution:", dict(c))
 EOF</code></pre>
           <div class="notebook">
-            All 301 usernames produce the same hash. The login endpoint is hardened: the app runs bcrypt on a dummy stored hash even when the username does not exist, so both the response content and the response time are indistinguishable. This endpoint is not useful for enumeration.
+            <span class="tag">Login is hardened</span>
+            <p>All 301 usernames produce the same hash. The app runs bcrypt on a dummy stored hash even when the username does not exist, making both the response content and the response time indistinguishable. This endpoint is not useful for enumeration.</p>
           </div>
         </div>
       </div>
@@ -178,7 +181,8 @@ for u, t in sorted(results.items(), key=lambda x: -x[1])[:10]:
 EOF</code></pre>
           <p>The output shows a single extreme outlier at the top. Its average is roughly four times the baseline. The remaining 300 candidates cluster tightly in the expected range.</p>
           <div class="notebook">
-            The expected range reflects the VPN round-trip plus the server's minimal work for an invalid account: a database lookup that returns nothing, then a return. The outlier's extra latency matches the cost of a full reset path: database lookup that finds a record, token generation, and an SMTP dispatch (even one that fails or times out locally) that the invalid path never reaches.
+            <span class="tag">Why the outlier stands out</span>
+            <p>The expected range reflects the VPN round-trip plus minimal server work for an invalid account: a database lookup that returns nothing, then a return. The outlier's extra latency matches the cost of a full reset path: database lookup that finds a record, token generation, and an SMTP dispatch (even one that fails or times out locally) that the invalid path never reaches.</p>
           </div>
         </div>
       </div>
@@ -211,7 +215,8 @@ for username in candidates:
 EOF</code></pre>
           <p>The outlier candidate shows a mean roughly 800 ms above the invalid baseline and a standard deviation an order of magnitude smaller than the invalid candidates. Jitter in the VPN path would produce high variance; the low stdev confirms this is a consistent server-side operation rather than a network spike.</p>
           <div class="notebook">
-            Standard deviation is the signal-quality check. Network jitter is random: a user that looks slow on one sample will look fast on another, producing high variance. A genuine server-side delay (SMTP dispatch, token write) happens on every request to that code path and produces consistent values. An invalid user's times scatter around the mean; the valid user's times form a tight cluster ~800 ms higher.
+            <span class="tag">Standard deviation is the signal-quality check</span>
+            <p>Network jitter is random: a user that looks slow on one sample will look fast on another, producing high variance. A genuine server-side delay (SMTP dispatch, token write) happens on every request to that code path and produces consistent values. An invalid user's times scatter around the mean; the valid user's times form a tight cluster ~800 ms higher.</p>
           </div>
         </div>
       </div>
@@ -220,25 +225,41 @@ EOF</code></pre>
   </section>
 
   <section>
-    <h2 class="section-title">What to Take Forward</h2>
-    <div class="skills">
-      <div class="skill">
-        <div class="skill-title">The login form is not the only attack surface</div>
-        <p>Developers often harden the login endpoint specifically (dummy hashes, identical messages) while leaving adjacent paths like password reset, email verification, and "check if username is taken" endpoints unprotected. Each of those paths performs different server-side work for existing versus nonexistent accounts and may leak validity through timing.</p>
+    <h2 class="section-title">Takeaways</h2>
+    <div class="takeaways">
+      <div class="takeaway">
+        <div class="takeaway-num">1</div>
+        <div class="takeaway-body">
+          <div class="takeaway-title">The login form is not the only attack surface</div>
+          <p>Developers often harden the login endpoint (dummy hashes, identical messages) while leaving adjacent paths like password reset, email verification, and account-existence checks unprotected. Each of those paths performs different server-side work for existing versus nonexistent accounts and may leak validity through timing even when the content is identical.</p>
+        </div>
       </div>
-      <div class="skill">
-        <div class="skill-title">Measure standard deviation, not just mean</div>
-        <p>A mean that is 800 ms above baseline is a strong signal, but it could theoretically be a one-off network spike. Low standard deviation on the outlier, combined with high variance on the confirmed-invalid baseline, is what turns a suspicion into a finding. Collect enough samples (at least 15 to 20) to make the comparison meaningful.</p>
+      <div class="takeaway">
+        <div class="takeaway-num">2</div>
+        <div class="takeaway-body">
+          <div class="takeaway-title">Measure standard deviation, not just mean</div>
+          <p>A mean 800 ms above baseline is a strong signal, but a single-pass sweep cannot rule out a one-off network spike. Low standard deviation on the candidate, combined with high variance on the confirmed-invalid baselines, is what turns a suspicion into a finding. Collect at least 15 to 20 samples before concluding.</p>
+        </div>
       </div>
-      <div class="skill">
-        <div class="skill-title">Email dispatch is a natural side-channel</div>
-        <p>SMTP connections, even to a local relay or a stubbed mail service, add measurable latency. Any feature that sends a notification only for existing accounts (password reset, login alert, account lockout email) creates an enumeration opportunity unless the entire code path, including notification dispatch, is executed regardless of whether the account exists.</p>
+      <div class="takeaway">
+        <div class="takeaway-num">3</div>
+        <div class="takeaway-body">
+          <div class="takeaway-title">Email dispatch is a natural side-channel</div>
+          <p>SMTP connections, even to a local relay or stubbed mail service, add consistent latency. Any feature that sends a notification only for existing accounts creates an enumeration window unless the entire code path, including dispatch, runs unconditionally. The fix is to execute the same operations regardless of account validity and discard the result silently for invalid inputs.</p>
+        </div>
+      </div>
+      <div class="takeaway">
+        <div class="takeaway-num">4</div>
+        <div class="takeaway-body">
+          <div class="takeaway-title">Hardening one endpoint does not protect the feature</div>
+          <p>The developer took deliberate steps to protect the login endpoint: dummy bcrypt, identical response bodies, no session cookies. Those controls are correct. The gap is that the same threat model was not applied to the reset endpoint, which shares the same user database and the same question (does this account exist?) but executes a code path that exposes the answer through timing.</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <footer>
-    <p>Lab: <a href="https://www.hacksmarter.org" target="_blank" rel="noopener">HackSmarterLabs: Hunter</a></p>
+  <footer class="page-footer">
+    <p>HackSmarterLabs &middot; Hunter &middot; Writeup by <a href="../index.html">kali-mx</a></p>
   </footer>
 
 </div>

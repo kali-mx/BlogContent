@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hunter: timing-based username enumeration via password-reset latency</title>
+  <meta name="description" content="A HackSmarterLabs web lab: a login portal looks hardened against username enumeration, but its password-reset endpoint leaks valid accounts through SMTP latency. Find the signal in 301 candidates by measuring response time, not response content.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="page-header">
+  <span class="ph-title">Hunter</span>
+  <div class="ph-badges">
+    <span class="ph-badge ph-badge-outline">Easy</span>
+    <span class="ph-badge ph-badge-fill">Web / Enumeration</span>
+  </div>
+</header>
+<div class="page">
+
+  <div class="eyebrow"><a href="../index.html">&larr; Writeups</a> &middot; HackSmarterLabs</div>
+  <h1>Hunter: timing-based username enumeration via password-reset latency</h1>
+  <p class="dek">A login portal runs a dummy bcrypt hash for every failed login, defeating timing-based enumeration on that endpoint. The password-reset form uses the same generic message regardless of whether the account exists. Neither surface looks crackable. The email-dispatch path on the reset endpoint gives it away.</p>
+
+  <div class="meta-row">
+    <span class="pill">Lab: Hunter (Easy)</span>
+    <span class="pill">Category: Web / Enumeration</span>
+    <span class="pill">Tools: nmap, Python requests, Metasploit</span>
+    <span class="pill">Platform: HackSmarterLabs</span>
+  </div>
+
+  <div class="brief">
+    <p><strong>The setup:</strong> Black-box assessment on a client's external login portal at a known IP. OSINT analysts have provided a 301-name wordlist of potential usernames. The objective is to identify which one is a valid account on the web application.</p>
+  </div>
+
+  <div class="attack-chain">
+    <div class="ac-label">Attack Chain</div>
+    <div class="ac-nodes">
+      <div class="ac-node">
+        <div class="ac-circle">1</div>
+        <div class="ac-title">Scan</div>
+        <div class="ac-sub">ports 22 + 80</div>
+      </div>
+      <div class="ac-node">
+        <div class="ac-circle">2</div>
+        <div class="ac-title">Map app</div>
+        <div class="ac-sub">/login /reset only</div>
+      </div>
+      <div class="ac-node">
+        <div class="ac-circle">3</div>
+        <div class="ac-title">Test /login</div>
+        <div class="ac-sub">all identical</div>
+      </div>
+      <div class="ac-node">
+        <div class="ac-circle">4</div>
+        <div class="ac-title">Sweep /reset</div>
+        <div class="ac-sub">5 samples each</div>
+      </div>
+      <div class="ac-node">
+        <div class="ac-circle">5</div>
+        <div class="ac-title">Outlier</div>
+        <div class="ac-sub">1.07s vs 0.27s</div>
+      </div>
+      <div class="ac-node">
+        <div class="ac-circle">6</div>
+        <div class="ac-title">Confirm</div>
+        <div class="ac-sub">20 samples, low stdev</div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2 class="section-title">Background, In Plain Terms</h2>
+    <div class="skills">
+      <div class="skill">
+        <div class="skill-title">Username Enumeration</div>
+        <p>Username enumeration is the ability to determine whether a given account exists on a system without authenticating. The classic variant relies on different error messages: an app that returns "invalid password" for real accounts and "user not found" for fake ones hands the attacker a lookup table. Modern apps return identical messages for both cases to close that gap.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Timing Side-Channel on Login</div>
+        <p>Even with identical messages, the server may process valid and invalid accounts differently. A bcrypt check on a real password hash takes ~300 ms. If the app skips that check for nonexistent accounts, the response arrives in a few milliseconds. The timing difference is measurable. Well-hardened apps defend against this by running a dummy bcrypt hash for every failed attempt, making invalid accounts appear to cost the same as valid ones.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Why /reset Differs from /login</div>
+        <p>A password-reset endpoint does more work than a login endpoint when the account exists. After confirming the user is real, the app generates a token, writes it to the database, and dispatches a notification to the account's registered email. That email dispatch, even a failed or mocked one, adds latency that the invalid-account path never incurs. If the developer hardened the login form but forgot that the reset form has its own backend path, that path leaks validity through response time.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Statistical Confidence</div>
+        <p>A single timing measurement is unreliable across a VPN. The network round-trip introduces jitter that can swamp a small server-side difference. The technique works by collecting multiple samples per username, trimming the extreme values, and comparing the distribution means. A genuine signal is consistent across samples and shows low standard deviation. A false positive caused by network noise is noisy and doesn't repeat.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">Walkthrough</h2>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Port Scan</div>
+          <p>A full TCP scan with <code>-Pn</code> (the host drops ICMP) reveals two open ports: 22 (SSH, OpenSSH 8.9p1) and 80 (HTTP, Werkzeug/3.1.4 on Python 3.10.12). No other services are reachable.</p>
+<pre><code>nmap -Pn -p- --min-rate 3000 10.1.251.165</code></pre>
+          <div class="notebook">
+            The SSH banner confirms OpenSSH 8.9p1, which is patched against CVE-2018-15473 (the malformed-packet username enumeration bug fixed in 7.7). Testing with Metasploit's <code>ssh_enumusers</code> confirms the host throws false positives for the malformed-packet technique and returns statistically indistinguishable timing for the timing technique. SSH is a dead end for this objective.
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Map the Web Application</div>
+          <p>The portal at port 80 serves a login page. Directory enumeration finds exactly two POST endpoints: <code>/login</code> (username + password) and <code>/reset</code> (username only). No registration endpoint, no debug routes, no source disclosure.</p>
+<pre><code>gobuster dir -u http://10.1.251.165 -w /usr/share/wordlists/dirb/common.txt</code></pre>
+          <p>Inspecting the HTML confirms no hidden fields, no CSRF tokens, and no JavaScript. The server identifies itself in the <code>Server</code> header; no other non-standard headers appear.</p>
+          <div class="notebook">
+            The reset page response text reads: "If an account matches that username, a reset link has been sent to the email on file." This language is intentionally ambiguous, designed to prevent message-based enumeration. The same string appears for every username submitted.
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Test /login for Enumeration Signal</div>
+          <p>Hash the response body for all 301 usernames on <code>/login</code>. Every single one returns the same 1993-byte body with the same MD5 hash. Status codes are all HTTP 200. No cookies are set. No redirects occur.</p>
+<pre><code>python3 &lt;&lt; 'EOF'
+import requests, hashlib
+from collections import Counter
+
+TARGET = "http://10.1.251.165/login"
+usernames = open("usernames.txt").read().splitlines()
+
+session = requests.Session()
+hashes = {}
+for username in usernames:
+    r = session.post(TARGET, data={"username": username, "password": "wrongpass"})
+    hashes[username] = hashlib.md5(r.content).hexdigest()
+
+c = Counter(hashes.values())
+print("Hash distribution:", dict(c))
+EOF</code></pre>
+          <div class="notebook">
+            All 301 usernames produce the same hash. The login endpoint is hardened: the app runs bcrypt on a dummy stored hash even when the username does not exist, so both the response content and the response time are indistinguishable. This endpoint is not useful for enumeration.
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">Sweep /reset with Timing</div>
+          <p>Collect five trimmed-mean samples per username on <code>/reset</code> across all 301 candidates. Sort by average response time descending.</p>
+<pre><code>python3 &lt;&lt; 'EOF'
+import requests, time, statistics
+
+TARGET = "http://10.1.251.165/reset"
+usernames = open("usernames.txt").read().splitlines()
+
+session = requests.Session()
+results = {}
+
+for username in usernames:
+    times = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        session.post(TARGET, data={"username": username})
+        t1 = time.perf_counter()
+        times.append(t1 - t0)
+    times.sort()
+    trimmed = times[1:-1]
+    results[username] = statistics.mean(trimmed)
+
+print("Top 10 slowest:")
+for u, t in sorted(results.items(), key=lambda x: -x[1])[:10]:
+    print(f"  {u:15s}  {t:.4f}s")
+EOF</code></pre>
+          <p>The output shows a single extreme outlier at the top. Its average is roughly four times the baseline. The remaining 300 candidates cluster tightly in the expected range.</p>
+          <div class="notebook">
+            The expected range reflects the VPN round-trip plus the server's minimal work for an invalid account: a database lookup that returns nothing, then a return. The outlier's extra latency matches the cost of a full reset path: database lookup that finds a record, token generation, and an SMTP dispatch (even one that fails or times out locally) that the invalid path never reaches.
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">Confirm the Signal</div>
+          <p>Run 20 samples on the outlier candidate and two confirmed-invalid baselines, then compare the trimmed-mean and standard deviation for each.</p>
+<pre><code>python3 &lt;&lt; 'EOF'
+import requests, time, statistics
+
+TARGET = "http://10.1.251.165/reset"
+session = requests.Session()
+
+candidates = ["&lt;top candidate&gt;", "ZZZINVALID", "AAAINVALID"]
+
+for username in candidates:
+    times = []
+    for _ in range(20):
+        t0 = time.perf_counter()
+        session.post(TARGET, data={"username": username})
+        t1 = time.perf_counter()
+        times.append(t1 - t0)
+    times.sort()
+    trimmed = times[2:-2]
+    avg = statistics.mean(trimmed)
+    stdev = statistics.stdev(trimmed)
+    print(f"{username:15s}  avg={avg:.4f}s  stdev={stdev:.4f}s")
+EOF</code></pre>
+          <p>The outlier candidate shows a mean roughly 800 ms above the invalid baseline and a standard deviation an order of magnitude smaller than the invalid candidates. Jitter in the VPN path would produce high variance; the low stdev confirms this is a consistent server-side operation rather than a network spike.</p>
+          <div class="notebook">
+            Standard deviation is the signal-quality check. Network jitter is random: a user that looks slow on one sample will look fast on another, producing high variance. A genuine server-side delay (SMTP dispatch, token write) happens on every request to that code path and produces consistent values. An invalid user's times scatter around the mean; the valid user's times form a tight cluster ~800 ms higher.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">What to Take Forward</h2>
+    <div class="skills">
+      <div class="skill">
+        <div class="skill-title">The login form is not the only attack surface</div>
+        <p>Developers often harden the login endpoint specifically (dummy hashes, identical messages) while leaving adjacent paths like password reset, email verification, and "check if username is taken" endpoints unprotected. Each of those paths performs different server-side work for existing versus nonexistent accounts and may leak validity through timing.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Measure standard deviation, not just mean</div>
+        <p>A mean that is 800 ms above baseline is a strong signal, but it could theoretically be a one-off network spike. Low standard deviation on the outlier, combined with high variance on the confirmed-invalid baseline, is what turns a suspicion into a finding. Collect enough samples (at least 15 to 20) to make the comparison meaningful.</p>
+      </div>
+      <div class="skill">
+        <div class="skill-title">Email dispatch is a natural side-channel</div>
+        <p>SMTP connections, even to a local relay or a stubbed mail service, add measurable latency. Any feature that sends a notification only for existing accounts (password reset, login alert, account lockout email) creates an enumeration opportunity unless the entire code path, including notification dispatch, is executed regardless of whether the account exists.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Lab: <a href="https://www.hacksmarter.org" target="_blank" rel="noopener">HackSmarterLabs: Hunter</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

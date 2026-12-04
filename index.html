@@ -18,6 +18,16 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/hunter.html">
+        <div class="wc-title">Hunter: timing-based username enumeration via password-reset latency</div>
+        <div class="wc-dek">A login portal's hardened bcrypt path defeats timing attacks on the login form. The password-reset endpoint dispatches email for valid accounts, adding consistent latency the invalid path never incurs. Sweep 301 candidates with five samples each and the outlier surfaces immediately.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Web Enumeration</span>
+          <span class="pill">Timing Attack</span>
+          <span class="pill">Password Reset</span>
+        </div>
+      </a>
       <a class="writeup-card" href="writeups/incognito-travel.html">
         <div class="wc-title">Incognito Travel: JWT forgery against an unverified Cognito API</div>
         <div class="wc-dek">A travel booking app delegates auth to Amazon Cognito but its Lambda backend never verifies JWT signatures. Discover the gap by sending an unsigned token, then forge a credential with the admin's email to claim the admin profile and retrieve the flag.</div>

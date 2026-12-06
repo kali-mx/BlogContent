@@ -18,6 +18,16 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/new-hire.html">
+        <div class="wc-title">New Hire: KeePass crack to SQL Server impersonation to sysadmin credential</div>
+        <div class="wc-dek">An anonymously readable HR share contains new-hire onboarding documents that leak a shared temp password. Spray it to reach an IT share with a KeePass 1.x database, crack the master password with rockyou, and use the extracted credentials to WinRM into a box running SQL Server Express. A misconfigured impersonation grant lets any Windows user become sa, enabling xp_cmdshell as the service account; that account left its credential in an SSH shortcut in its own Documents folder.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Windows / MSSQL</span>
+          <span class="pill">KeePass Cracking</span>
+          <span class="pill">SQL Impersonation</span>
+        </div>
+      </a>
       <a class="writeup-card" href="writeups/edge.html">
         <div class="wc-title">Edge: VDI kiosk escape to local admin via browser file access</div>
         <div class="wc-dek">A locked-down VDI kiosk blocks the shell and disables cmd.exe, but the Contact Support button opens a full Edge browser. Navigate to file:///C:/Windows/System32/cmd.exe, download it, run it from Downloads to bypass the policy, then read a PuTTY configuration script left in the user's Documents that holds local admin credentials in plaintext.</div>

@@ -18,6 +18,16 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/welcome.html">
+        <div class="wc-title">Welcome: assumed-breach to domain admin via PDF crack, ACE chain, and AD CS ESC1</div>
+        <div class="wc-dek">An assumed-breach Active Directory lab. A locked HR onboarding PDF holds the domain's default employee password; crack it with pdf2john and rockyou, spray the leaked credential, then follow a BloodHound ACE chain through two forced password resets to reach a CA service account. That account can enroll in a custom ESC1-vulnerable certificate template, so request a certificate impersonating the Administrator, authenticate via PKINIT, and recover the NT hash.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Active Directory</span>
+          <span class="pill">AD CS / ESC1</span>
+          <span class="pill">BloodHound ACE Chain</span>
+        </div>
+      </a>
       <a class="writeup-card" href="writeups/new-hire.html">
         <div class="wc-title">New Hire: KeePass crack to SQL Server impersonation to sysadmin credential</div>
         <div class="wc-dek">An anonymously readable HR share contains new-hire onboarding documents that leak a shared temp password. Spray it to reach an IT share with a KeePass 1.x database, crack the master password with rockyou, and use the extracted credentials to WinRM into a box running SQL Server Express. A misconfigured impersonation grant lets any Windows user become sa, enabling xp_cmdshell as the service account; that account left its credential in an SSH shortcut in its own Documents folder.</div>

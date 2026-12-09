@@ -18,6 +18,16 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/pivotsmarter.html">
+        <div class="wc-title">PivotSmarter: WinRM foothold as network pivot to reach a firewalled web app</div>
+        <div class="wc-dek">Your attack machine cannot reach port 80 on the web server, but you have credentials for a Windows Server that can. No SSH, no admin rights for netsh portproxy, no room for chisel. The solution: use the WinRM session itself as the pivot channel by running PowerShell Invoke-WebRequest through the Windows Server, enumerate the web app's paths, and POST the login credentials to retrieve the flag.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Pivoting</span>
+          <span class="pill">WinRM</span>
+          <span class="pill">Network Segmentation</span>
+        </div>
+      </a>
       <a class="writeup-card" href="writeups/welcome.html">
         <div class="wc-title">Welcome: assumed-breach to domain admin via PDF crack, ACE chain, and AD CS ESC1</div>
         <div class="wc-dek">An assumed-breach Active Directory lab. A locked HR onboarding PDF holds the domain's default employee password; crack it with pdf2john and rockyou, spray the leaked credential, then follow a BloodHound ACE chain through two forced password resets to reach a CA service account. That account can enroll in a custom ESC1-vulnerable certificate template, so request a certificate impersonating the Administrator, authenticate via PKINIT, and recover the NT hash.</div>

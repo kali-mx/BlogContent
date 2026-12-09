@@ -18,6 +18,18 @@
   <section>
     <h2 class="section-title">HackSmarterLabs</h2>
     <div class="writeup-list">
+      <a class="writeup-card" href="writeups/queued.html">
+        <div class="wc-title">Queued: LFI leaks AWS credentials, SQS queue injection writes SSH key, KMS decrypts root</div>
+        <div class="wc-dek">A Flask CMS with a path traversal vulnerability lets you read the systemd service file, which stores AWS credentials as plaintext environment variables. Those credentials reach an SQS queue consumed by a cron job running as an unprivileged user. The cron script writes message content to disk using the message's filename field verbatim. Inject a path-traversal filename to write your SSH public key into the user's home directory, SSH in, then use the user's separate AWS credentials to decrypt a KMS-encrypted blob in S3 that turns out to be root's SSH private key.</div>
+        <div class="wc-meta">
+          <span class="pill">HackSmarterLabs</span>
+          <span class="pill">Web / Cloud</span>
+          <span class="pill">LFI</span>
+          <span class="pill">AWS SQS + KMS + S3</span>
+          <span class="pill">Medium</span>
+        </div>
+      </a>
+
       <a class="writeup-card" href="writeups/pivotsmarter.html">
         <div class="wc-title">PivotSmarter: WinRM foothold as network pivot to reach a firewalled web app</div>
         <div class="wc-dek">Your attack machine cannot reach port 80 on the web server, but you have credentials for a Windows Server that can. No SSH, no admin rights for netsh portproxy, no room for chisel. The solution: use the WinRM session itself as the pivot channel by running PowerShell Invoke-WebRequest through the Windows Server, enumerate the web app's paths, and POST the login credentials to retrieve the flag.</div>
